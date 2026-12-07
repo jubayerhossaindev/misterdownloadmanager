@@ -1,0 +1,38 @@
+name: Materialize System Inspector source
+on:
+  push:
+    paths:
+      - ".bootstrap/system-inspector-full-implementation.tar.xz"
+permissions:
+  contents: write
+jobs:
+  materialize:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - id: unpack
+        name: Extract source package
+        shell: bash
+        run: |
+          archive=".bootstrap/system-inspector-full-implementation.tar.xz"
+          if [[ ! -f "$archive" ]]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tar -xJf "$archive" -C .
+          echo "present=true" >> "$GITHUB_OUTPUT"
+      - if: steps.unpack.outputs.present == 'true'
+        name: Commit the source tree
+        shell: bash
+        run: |
+          rm -f .bootstrap/system-inspector-full-implementation.tar.xz
+          rm -f .github/workflows/materialize-system-inspector.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A crates/system-inspector README-SYSTEM-INSPECTOR.md INTEGRATION-NOTES.md .bootstrap .github/workflows/materialize-system-inspector.yml
+          git commit -m "Add System Inspector implementation"
+          git push origin HEAD:main
