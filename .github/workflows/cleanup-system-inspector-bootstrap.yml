@@ -1,0 +1,29 @@
+name: Clean temporary System Inspector bootstrap
+on:
+  push:
+    paths:
+      - ".bootstrap/system-inspector-cleanup.txt"
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Remove temporary transfer files
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f .bootstrap/system-inspector-*
+          rm -f .github/workflows/materialize-system-inspector.yml
+          rm -f .github/workflows/import-system-inspector.yml
+          rm -f .github/workflows/cleanup-system-inspector-bootstrap.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A .bootstrap .github/workflows
+          git commit -m "Remove temporary System Inspector transfer files"
+          git push origin HEAD:main
