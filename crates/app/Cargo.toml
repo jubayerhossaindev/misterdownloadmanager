@@ -13,7 +13,9 @@ name = "misterdownloadmanager"
 path = "src/main.rs"
 
 [features]
-default = ["browser-connection"]
+default = ["browser-connection", "system-inspector"]
+# The read-only desktop System Inspector; off in minimal/Windows 7 builds.
+system-inspector = ["dep:mdm-system-inspector"]
 # The engine's browser-like connection (#668), for sites that refuse MDM's own as a program's.
 # Built from BoringSSL's C sources: tools/dev/check-cross.ps1, which can't cross-compile those,
 # checks the workspace without it.
@@ -91,7 +93,7 @@ md-5.workspace = true
 # The system clipboard: on Android only the app in front may read it, through Java (lib.rs).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 arboard.workspace = true
-mdm-system-inspector = { path = "../system-inspector" }
+mdm-system-inspector = { path = "../system-inspector", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true

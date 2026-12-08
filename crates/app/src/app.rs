@@ -497,7 +497,7 @@ enum Cmd {
     ReportProblem,
     CheckUpdates,
     About,
-    #[cfg(not(target_os = "android"))]
+    #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
     SystemInspector,
     TellFriend,
     /// Help → Support MDM: the creator's GitHub Sponsors page in the browser.
@@ -1661,7 +1661,7 @@ pub struct App {
     /// The refused-certificate prompt currently open (#1964).
     cert_ask: Option<(u64, mdm_engine::CertInfo, String)>,
     /// Help menu windows.
-    #[cfg(not(target_os = "android"))]
+    #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
     system_inspector: Option<Result<mdm_system_inspector::ui::dashboard::Dashboard, String>>,
     about: Option<crate::help::About>,
     updates: Option<crate::help::Updates>,
@@ -2757,7 +2757,7 @@ impl App {
             move_many_for: Vec::new(),
             list_view: view,
             add_url: None,
-            #[cfg(not(target_os = "android"))]
+            #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
             system_inspector: None,
             about: None,
             updates: None,
@@ -4683,7 +4683,7 @@ impl App {
                     s.show_queue(0, true);
                 }
             }
-            #[cfg(not(target_os = "android"))]
+            #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
             "system-inspector" => self.run(Cmd::SystemInspector, None, ctx),
             "about" => self.run(Cmd::About, None, ctx),
             // Mesa's software renderer's window (#476), as View → Draw with opens it.
@@ -12338,7 +12338,7 @@ impl App {
                 ));
             }
             Cmd::About => self.about = Some(crate::help::About),
-            #[cfg(not(target_os = "android"))]
+            #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
             Cmd::SystemInspector => {
                 if self.system_inspector.is_none() {
                     self.system_inspector = Some(
@@ -13709,7 +13709,7 @@ impl App {
                 ),
                 I("&Video downloads", Cmd::HelpPage("video.md"), true, false),
                 I("&Keyboard shortcuts", Cmd::Shortcuts, true, false),
-                #[cfg(not(target_os = "android"))]
+                #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
                 I("&System Inspector", Cmd::SystemInspector, true, false),
                 Sep,
                 I(
@@ -17097,7 +17097,7 @@ impl App {
     }
 
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
     fn system_inspector_dialog(&mut self, ctx: &egui::Context) {
         let Some(inspector) = self.system_inspector.as_mut() else {
             return;
@@ -17129,7 +17129,7 @@ impl App {
     }
 
     fn help_dialogs(&mut self, ctx: &egui::Context) {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(all(not(target_os = "android"), feature = "system-inspector"))]
         self.system_inspector_dialog(ctx);
         if let Some(d) = &mut self.lang_picker {
             let first = !self.settings.language_asked;
