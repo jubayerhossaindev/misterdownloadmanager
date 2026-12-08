@@ -497,6 +497,8 @@ enum Cmd {
     ReportProblem,
     CheckUpdates,
     About,
+    #[cfg(not(target_os = "android"))]
+    SystemInspector,
     TellFriend,
     /// Help → Support MDM: the creator's GitHub Sponsors page in the browser.
     Support,
@@ -1659,6 +1661,8 @@ pub struct App {
     /// The refused-certificate prompt currently open (#1964).
     cert_ask: Option<(u64, mdm_engine::CertInfo, String)>,
     /// Help menu windows.
+    #[cfg(not(target_os = "android"))]
+    system_inspector: Option<Result<mdm_system_inspector::ui::dashboard::Dashboard, String>>,
     about: Option<crate::help::About>,
     updates: Option<crate::help::Updates>,
     shortcuts: Option<crate::help::Shortcuts>,
@@ -2753,6 +2757,8 @@ impl App {
             move_many_for: Vec::new(),
             list_view: view,
             add_url: None,
+            #[cfg(not(target_os = "android"))]
+            system_inspector: None,
             about: None,
             updates: None,
             shortcuts: None,
@@ -4677,6 +4683,8 @@ impl App {
                     s.show_queue(0, true);
                 }
             }
+            #[cfg(not(target_os = "android"))]
+            "system-inspector" => self.run(Cmd::SystemInspector, None, ctx),
             "about" => self.run(Cmd::About, None, ctx),
             // Mesa's software renderer's window (#476), as View → Draw with opens it.
             #[cfg(windows)]
@@ -12330,6 +12338,15 @@ impl App {
                 ));
             }
             Cmd::About => self.about = Some(crate::help::About),
+            #[cfg(not(target_os = "android"))]
+            Cmd::SystemInspector => {
+                if self.system_inspector.is_none() {
+                    self.system_inspector = Some(
+                        mdm_system_inspector::ui::dashboard::Dashboard::new()
+                            .map_err(|error| error.to_string()),
+                    );
+                }
+            }
             Cmd::Support => crate::help::support(),
             // The phone: Android's share sheet with the message.
             #[cfg(target_os = "android")]
@@ -13692,6 +13709,8 @@ impl App {
                 ),
                 I("&Video downloads", Cmd::HelpPage("video.md"), true, false),
                 I("&Keyboard shortcuts", Cmd::Shortcuts, true, false),
+                #[cfg(not(target_os = "android"))]
+                I("&System Inspector", Cmd::SystemInspector, true, false),
                 Sep,
                 I(
                     "Mister Download Manager &Home Page",
@@ -17077,7 +17096,41 @@ impl App {
         }
     }
 
+
+    #[cfg(not(target_os = "android"))]
+    fn system_inspector_dialog(&mut self, ctx: &egui::Context) {
+        let Some(inspector) = self.system_inspector.as_mut() else {
+            return;
+        };
+
+        let mut is_open = true;
+        let mut close_button = false;
+        egui::Window::new("System Inspector")
+            .id(egui::Id::new("mdm_system_inspector_window"))
+            .default_size(egui::vec2(1040.0, 720.0))
+            .min_size(egui::vec2(720.0, 480.0))
+            .resizable(true)
+            .open(&mut is_open)
+            .show(ctx, |ui| match inspector {
+                Ok(dashboard) => dashboard.show_ui(ui),
+                Err(error) => {
+                    ui.heading("System Inspector could not start");
+                    ui.colored_label(egui::Color32::LIGHT_RED, error);
+                    ui.label("Close this window and try opening the inspector again.");
+                    if ui.button("Close").clicked() {
+                        close_button = true;
+                    }
+                }
+            });
+
+        if !is_open || close_button {
+            self.system_inspector = None;
+        }
+    }
+
     fn help_dialogs(&mut self, ctx: &egui::Context) {
+        #[cfg(not(target_os = "android"))]
+        self.system_inspector_dialog(ctx);
         if let Some(d) = &mut self.lang_picker {
             let first = !self.settings.language_asked;
             match d.show(ctx) {

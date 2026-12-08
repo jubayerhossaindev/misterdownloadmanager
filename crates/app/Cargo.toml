@@ -91,6 +91,7 @@ md-5.workspace = true
 # The system clipboard: on Android only the app in front may read it, through Java (lib.rs).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 arboard.workspace = true
+mdm-system-inspector = { path = "../system-inspector" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
